@@ -5,7 +5,7 @@ const card = {
 		fullskin: true,
 		type: "equip",
 		subtype: "equip2",
-		onLose: function (event, player) {
+		onLose: function (event, trigger, player) {
 			player.draw(2);
 		},
 		skills: ['bxyr_baihuaqun'],
@@ -35,7 +35,7 @@ const card = {
 		fullskin: true,
 		type: "equip",
 		subtype: "equip2",
-		onLose: function (event, player) {
+		onLose: function (event, trigger, player) {
 			for (let i = 0; i < game.dead.length; i++) {
 				if (game.dead[i].group == player.group) {
 					player.storage.bxyr_liulongyuling++;
@@ -50,7 +50,7 @@ const card = {
 			}
 			player.storage.bxyr_liulongyuling = 0;
 		},
-		onEquip: function (event, player) {
+		onEquip: function (event, trigger, player) {
 			player.storage.bxyr_liulongyuling = 0;
 		},
 		skills: ['bxyr_liulongyuling'],
@@ -75,7 +75,7 @@ const card = {
 		fullskin: true,
 		type: "equip",
 		subtype: "equip2",
-		onLose: function (event, player) {
+		onLose: function (event, trigger, player) {
 			player.loseHp(3);
 		},
 		skills: ['bxyr_mowangguiguan'],
@@ -131,7 +131,7 @@ const card = {
 		fullskin: true,
 		type: "equip",
 		subtype: "equip2",
-		onLose: function (event, player) {
+		onLose: function (event, trigger, player) {
 			player.removeSkill('bxyr_tianjiqin2');
 			player.removeSkill('bxyr_tianjiqin3');
 		},
@@ -173,10 +173,10 @@ const card = {
 		fullskin: true,
 		type: "equip",
 		subtype: "equip2",
-		onEquip: function (event, player) {
+		onEquip: function (event, trigger, player) {
 			player.gainMaxHp();
 		},
-		onLose: function (event, player) {
+		onLose: function (event, trigger, player) {
 			player.loseMaxHp();
 		},
 		enable: function (card, player) {
@@ -799,12 +799,12 @@ const skill = {
 		}
 	},
 	bxyr_adou: {
-		onEquip: async function (event, player) {
+		onEquip: async function (event, trigger, player) {
 			// 获得技能龙胆和冲阵
 			player.addSkill('longdan');
 			player.addSkill('chongzhen');
 		},
-		onLose: async function (event, player) {
+		onLose: async function (event, trigger, player) {
 			// 弃置所有手牌与装备牌
 			await player.discard(player.get('he'));
 			player.removeSkill('longdan');

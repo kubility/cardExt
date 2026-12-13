@@ -56,6 +56,8 @@ export async function precontent(config, pack) {
 	}
 	if (config.diybasic) {
 		modules.push(loadModule('diybasic', 'DIY卡牌'));
+	}
+	if (config.diycharacter) {
 		characterModules.push(loadCharacterModule('diycharacter', 'DIY角色'));
 	}
 	if (config.diytrick) {

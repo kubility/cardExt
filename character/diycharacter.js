@@ -23,14 +23,19 @@ const character = {
 
 const skill = {
     shen_wuxing: {
-        enable: 'phaseUse',
-        filterCard(card) {
-            return card.name == 'sha';
+        // 描述是「当你使用杀时转换属性」：应在 shaBegin 改这张杀的 nature，
+        // 而不是主动技「弃掉杀再造一张属性杀」（那是换牌，不是使用时转换）。
+        trigger: { player: 'shaBegin' },
+        filter: function (event, player) {
+            return event.card && event.card.name == 'sha';
         },
-        selectCard: 1,
-        usable: 5,
-        filter(event, player) {
-            return player.countCards('h', card => card.name == 'sha') > 0;
+        async content(event, trigger, player) {
+            const { control } = await player.chooseControl('金', '木', '水', '火', '土')
+                .set('prompt', '五行转化：选择一种属性').forResult();
+            if (!control) return;
+            const natureMap = { '金': 'metal', '木': 'wood', '水': 'water', '火': 'flare', '土': 'earth' };
+            // 官方范例（card/extra.js:1352）即在使用时改 event.card.nature
+            trigger.card.nature = natureMap[control];
         },
         mod: {
             cardUsable(card, player, num) {
@@ -38,17 +43,6 @@ const skill = {
                     return Infinity;
                 }
             },
-        },
-        async content(event, trigger, player) {
-            const card = event.cards[0];
-            const { control } = await player.chooseControl('金', '木', '水', '火', '土').set('prompt', '五行转化：选择一种属性').forResult();
-            if (!control) return;
-
-            const natureMap = { '金': 'metal', '木': 'wood', '水': 'water', '火': 'flare', '土': 'earth' };
-            const nature = natureMap[control];
-            const newCard = game.createCard({ name: 'sha', nature: nature, suit: get.suit(card), number: get.number(card) });
-            await player.lose(card, ui.ordering);
-            await player.gain(newCard, 'draw');
         },
         ai: {
             order: 10,
@@ -66,7 +60,8 @@ const skill = {
         direct: true,
         usable: 1,
         filter: function (event, player) {
-            return true;
+            // 武器大师依赖 DIY武器 模块；未加载武器卡时不可用
+            return !!lib.card.diy_dao;
         },
         content: async function (event, trigger, player) {
             const weapons = ['diy_dao', 'diy_qiang', 'diy_jian', 'diy_ji', 'diy_fu', 'diy_yue', 'diy_gou', 'diy_cha', 'diy_bian', 'diy_jian2', 'diy_chui', 'diy_zhua', 'diy_tang', 'diy_gun', 'diy_shuo', 'diy_bang', 'diy_guai', 'diy_liuxingchui'];
@@ -84,26 +79,31 @@ const skill = {
     },
     diy_wuqi_sha: {
         audio: 2,
-        enable: 'phaseUse',
+        enable: ['chooseToUse'],
         filter: (event, player) => {
             return player.getEquips(1).length > 0;
         },
-        async content(event, trigger, player) {
-            const weapon = player.getEquips(1);
-            const card = weapon[0];
-            const sha = get.autoViewAs({
-                name: "sha",
-                isCard: true,
-            });
-            sha.cards = [card];
-            await player.chooseUseTarget(sha, false, "nodistance");
-            await player.lose(card, 'equip');
+        filterCard(card, player) {
+            return get.type(card) == 'equip' && get.subtype(card) == 'equip1';
+        },
+        position: 'e',
+        viewAs: { name: 'sha', nodistance: true },
+        viewAsFilter(player) {
+            return player.getEquips(1).length > 0;
+        },
+        prompt: '将装备区里的一张武器当杀使用（无距离限制）',
+        check(card) {
+            return 6 - get.value(card);
         },
         ai: {
             order: 10,
-            result: {
-                player: (player, target) => {
-                    return get.effect(target, { name: 'sha' }, player, player);
+            respondSha: true,
+            skillTagFilter(player) {
+                return player.getEquips(1).length > 0;
+            },
+            effect: {
+                target(card, player, target, current) {
+                    if (get.tag(card, 'damage')) return [1, 0.5];
                 }
             }
         }

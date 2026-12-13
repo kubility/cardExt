@@ -91,11 +91,11 @@ const card = {
 		type: "equip",
 		subtype: "equip1",
 		distance: { attackFrom: -3 },
-		onLose: function () {
+		onLose: function (event, trigger, player) {
 			player.storage.bxyr_lietianfu = 0;
 			player.unmarkSkill('bxyr_lietianfu');
 		},
-		onEquip: function () {
+		onEquip: function (event, trigger, player) {
 			player.storage.bxyr_lietianfu = 0;
 			player.markSkill('bxyr_lietianfu');
 		},
@@ -231,10 +231,10 @@ const card = {
 		type: "equip",
 		subtype: "equip1",
 		distance: { attackFrom: -5 },
-		onLose: function () {
+		onLose: function (event, trigger, player) {
 			player.storage.bxyr_toushiche = 0;
 		},
-		onEquip: function () {
+		onEquip: function (event, trigger, player) {
 			player.storage.bxyr_toushiche = 0;
 		},
 		skills: ['bxyr_toushiche', 'bxyr_toushiche2', 'bxyr_toushiche3'],
