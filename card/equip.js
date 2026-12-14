@@ -300,6 +300,33 @@ const card = {
 		type: 'equip',
 		subtype: 'equip2',
 		skills: ['bxyr_adou'],
+		// 本身已有龙胆或冲阵的角色不能装备阿斗
+		enable: function (card, player) {
+			return !player.hasSkill('longdan') && !player.hasSkill('chongzhen');
+		},
+		onEquip: async function (event, trigger, player) {
+			// 只在角色原本没有时才添加，并记录本次添加的技能，失去时只删这些
+			player.storage.adouAddedSkills = [];
+			for (const skillName of ['longdan', 'chongzhen']) {
+				if (!player.hasSkill(skillName)) {
+					player.addSkill(skillName);
+					player.storage.adouAddedSkills.push(skillName);
+				}
+			}
+		},
+		onLose: async function (event, trigger, player) {
+			// 弃置所有手牌与装备牌
+			await player.discard(player.get('he'));
+			// 只移除本装备添加的技能，不误删角色自带的同名技能
+			const added = player.storage.adouAddedSkills || [];
+			for (const skillName of added) {
+				player.removeSkill(skillName);
+			}
+			player.storage.adouAddedSkills = [];
+			// 将乐不思蜀置于判定区
+			var card = game.createCard("lebu");
+			await player.addJudge(card);
+		},
 		ai: {
 			basic: {
 				equipValue: 5
@@ -489,7 +516,7 @@ const skill = {
 		audioname: 'bxyr_qixingpao',
 		forced: true,
 		filter: function (event) {
-			return event.nature == 'thunder' || event.nature == 'fire' || event.nature == 'poison';
+			return !!event.nature;
 		},
 		content: async function (event, trigger, player) {
 			trigger.cancel();
@@ -566,7 +593,7 @@ const skill = {
 		}
 	},
 	bxyr_tianjiqin3: {
-		trigger: { target: 'shaEnd' },
+		trigger: { target: 'shaUnhirt' },
 		forced: true,
 		filter: function (event, player) {
 			return player.hasSkill('bxyr_tianjiqin2');
@@ -799,20 +826,6 @@ const skill = {
 		}
 	},
 	bxyr_adou: {
-		onEquip: async function (event, trigger, player) {
-			// 获得技能龙胆和冲阵
-			player.addSkill('longdan');
-			player.addSkill('chongzhen');
-		},
-		onLose: async function (event, trigger, player) {
-			// 弃置所有手牌与装备牌
-			await player.discard(player.get('he'));
-			player.removeSkill('longdan');
-			player.removeSkill('chongzhen');
-			// 将乐不思蜀置于判定区
-			var card = game.createCard("lebu");
-			await player.addJudge(card);
-		},
 		ai: {
 			effect: {
 				target: function (card, player, target, current) {
@@ -870,7 +883,7 @@ const translate = {
 	bxyr_adou: '阿斗',
 	bxyr_adou_bg: '斗',
 	bxyr_adou_info: '装备此牌后，你立即获得技能龙胆和冲阵。当此装备失去、被弃置或替换时，你弃置所有手牌与装备牌，并将乐不思蜀置于你的判定区。',
-	bxyr_toukui_info: '所有手牌都可以当【闪】使用',
+	bxyr_toukui_info: '当你需要使用或打出【闪】响应【杀】时，你可以将所有手牌当作【闪】使用或打出',
 	bxyr_houzi_info: '◆锁定技，当其他角色使用【桃】时，你可以弃置此牌并获得此牌',
 	bxyr_qingnangshu_bg: '囊',
 	bxyr_qingnangshu: '青囊书',
@@ -879,7 +892,7 @@ const translate = {
 	bxyr_tongquefu: '铜雀赋',
 	bxyr_tongquefu_info: '◆锁定技，当你成为异性角色使用【杀】的目标时，此【杀】对你无效',
 	bxyr_baihuaqun_info: '◆锁定技，当你体力等于一时，任何伤害对你无效。当你失去装备区的【百花裙】时，你可以摸两张牌',
-	bxyr_jiaoliao_info: '出牌阶段，你可以将其置于任意一名装备区没有防具的角色的装备区里。<br>当装备区里的【脚镣】被其他防具替换时，拥有者可以将其收为手牌。<br>◆锁定技，当你需要使用或打出【闪】时，需要连续打出或使用两张【闪】。<br>◆锁定技，若你同时装备【脚镣】，【枷锁】，跳过你的出牌阶段',
+	bxyr_jiaoliao_info: '出牌阶段，你可以将其置于任意一名装备区没有防具的角色的装备区里。<br>◆锁定技，你不能使用【桃】或【酒】。<br>◆锁定技，若你同时装备【脚镣】、【枷锁】，跳过你的出牌阶段',
 	bxyr_liulongyuling_info: '◆锁定技，你受到非属性伤害时若你的体力值为1，此伤害-1。<br>◆锁定技，当你失去装备区的【留龙玉令】时你摸x张牌（x为与你势力相同的已死亡角色数且至少为一）',
 	bxyr_mingguangkai_info: '◆每个回合摸牌阶段前，你都可以进行一次判定，若为红桃，恢复一点血',
 	bxyr_mowangguiguan_info: '锁定技，防止你受到的任何伤害，当你失去装备区的该牌时，你失去3点体力',

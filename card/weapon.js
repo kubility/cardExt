@@ -336,6 +336,18 @@ const card = {
 				equipValue: 4
 			}
 		},
+	},
+	bxyr_feilongduofeng: {
+		fullskin: true,
+		type: "equip",
+		subtype: "equip1",
+		distance: { attackFrom: -1 },
+		skills: ['bxyr_feilongduofeng', 'bxyr_feilongduofeng2'],
+		ai: {
+			basic: {
+				equipValue: 7
+			}
+		},
 	}
 };
 
@@ -707,17 +719,17 @@ const skill = {
 			player: "shaMiss",
 		},
 		filter: function (event) {
-			if (event.card && event.card.nature == 'wind' && event.card.name == 'sha') return true;
+			if (event.card && event.card.name == 'sha') return true;
 		},
 		check: function (event, player) {
-			return (ai.get.attitude(player, event.target) <= 0);
+			return (get.attitude(player, event.target) <= 0);
 		},
 		content: async function (event, trigger, player) {
 			const result = await player.judge(function (card) {
 				return get.suit(card) == 'diamond' ? 1 : 0;
 			});
 			if (result.bool && result.suit == 'diamond') {
-				await event.target.damage(1, 'wind');
+				await event.target.damage(1, 'thunder');
 			}
 		},
 	},
@@ -958,16 +970,7 @@ const skill = {
 			return (event.card && event.card.name == 'sha' && get.color(event.card) == 'red' && !event.directHit)
 		},
 		content: async function (event, trigger, player) {
-			const result = await trigger.target.chooseToRespond({ name: 'shan' }).set('autochoose', lib.filter.autoRespondShan).set('ai', function (card) {
-				if (trigger.target.num('h', 'shan') > 1) {
-					return ai.get.unuseful2(card);
-				}
-				return -1;
-			}).forResult();
-			if (!result.bool) {
-				trigger.cancel();
-				trigger.directHit = true;
-			}
+			trigger.shanRequired = 2;
 		}
 	}
 };
@@ -1041,7 +1044,7 @@ const translate = {
 	bxyr_mangumoqin_info: '◆你可将黑桃花色的【杀】当做【决斗】使用',
 	bxyr_molongzhanyue_info: '◆你的【杀】最多可指定两个目标',
 	bxyr_pomodao_info: '◆锁定技，你使用【决斗】时目标不能打出【杀】抵御',
-	bxyr_qixingbaodao_info: '◆1.当你使用【火杀】造成伤害时，你可弃对方一张手牌。<br>2.当你使用【雷杀】造成伤害时，可从牌堆亮出一张牌若为♠，目标武将牌翻面。<br>3.当你使用【风杀】被【闪】抵消时，你可进行判定，若为♦，对目标角色造成一点风属性伤害',
+	bxyr_qixingbaodao_info: '◆1.当你使用【火杀】造成伤害时，你可弃对方一张手牌。<br>2.当你使用【雷杀】造成伤害时，可从牌堆亮出一张牌若为♠，目标武将牌翻面。<br>3.当你使用的【杀】被【闪】抵消时，你可进行判定，若为♦，对目标角色造成1点雷电伤害',
 	bxyr_tiegushan_info: '◆每当你需要使用或打出一张【杀】时，你可以进行判定，结果为黑色时，视为你使用或打出了一张【杀】',
 	bxyr_tianshuangningbizhang_info: '◆锁定技，你的黑桃牌均视为草花牌',
 	bxyr_toushiche_info: '锁定技，出牌阶段你对角色使用【杀】，则。<br>1.你使用的【杀】不可闪避<br>2.直至你下个回合的弃牌阶段，如果你没有失去【投石车】，则你不能使用或打出【杀】',
@@ -1081,6 +1084,7 @@ const cardNames = [
 	'bxyr_kaitianfu',
 	'bxyr_zhongnu',
 	'bxyr_lietianfu',
+	'bxyr_feilongduofeng',
 ];
 const cardNature = {
 	bxyr_chuanyunjian: 'fire',

@@ -56,6 +56,17 @@ function getDragonBalls(player) {
 }
 
 /**
+ * 根据龙珠数量刷新标记显示：有龙珠则显示标记，无龙珠则隐藏标记
+ */
+function refreshDragonBallMark(player) {
+    if (getDragonBalls(player).length > 0) {
+        player.markSkill(EXPANSION_TAG_SKILL);
+    } else {
+        player.unmarkSkill(EXPANSION_TAG_SKILL);
+    }
+}
+
+/**
  * 检查玩家是否集齐七颗龙珠
  */
 function hasAllDragonBalls(player) {
@@ -70,7 +81,7 @@ async function addDragonBallToPlayer(player, card, ballNum) {
     const next = player.addToExpansion(card, 'gain2');
     next.gaintag.add(EXPANSION_TAG_SKILL);
     await next;
-    player.markSkill(EXPANSION_TAG_SKILL);
+    refreshDragonBallMark(player);
     game.log(player, '获得了', DRAGON_BALL_NAMES[card.name]);
     // 添加对应编号的技能
     player.addSkill(EXPANSION_TAG + '_' + ballNum + '_skill');
@@ -104,7 +115,8 @@ async function transferDragonBall(from, to, ballInfo) {
     if (!to.hasSkill(EXPANSION_TAG + '_' + ballInfo.num + '_skill')) {
         to.addSkill(EXPANSION_TAG + '_' + ballInfo.num + '_skill');
     }
-    to.markSkill(EXPANSION_TAG_SKILL);
+    refreshDragonBallMark(to);
+    refreshDragonBallMark(from);
     game.log('转移后', to, '的龙珠:', getDragonBalls(to).length);
 }
 
@@ -147,6 +159,7 @@ async function executeWish(player) {
         await ball.card.remove();
         player.removeSkill(EXPANSION_TAG + '_' + ball.num + '_skill');
     }
+    refreshDragonBallMark(player);
     if (choice === 'dragonball_revival') {
         const deads = deadPlayers.map(p => p.name);
         const result = await player.chooseControl(deads)
@@ -318,7 +331,7 @@ const skill = {
         mod: {
             cardUsable(card, player) {
                 const suit = get.suit(card);
-                if (suit == "heart" && card.name == 'sha')
+                if ((suit == "heart" || suit == "diamond") && card.name == 'sha')
                     return Infinity;
             },
         },
@@ -465,7 +478,7 @@ const translate = {
     dragonball_7_skill_info: '锁定技，手牌上限+1',
 
     dragonball_transfer: '龙珠(改)',
-    dragonball_transfer_info: '锁定技，受到有伤害来源的伤害时，伤害来源获得你拥有的1颗随机龙珠',
+    dragonball_transfer_info: '锁定技，受到有伤害来源的伤害时，伤害来源获得你拥有的等同于伤害点数的随机龙珠',
 
     dragonball_die: '龙珠(亡)',
     dragonball_die_info: '锁定技，死亡时，你拥有的所有龙珠转移给伤害来源',

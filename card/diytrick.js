@@ -17,28 +17,27 @@ const card = {
         selectTarget: [-1, -1],
         toself: true,
         judge(card) {
-            //这里做进一步判断
             const judgeNumber = get.number(card);
             const judgeSuit = get.suit(card);
             if (judgeNumber === 1) {
-                return -1; //立即阵亡 然后失效
+                return -1; //点数A：立即阵亡
             }
-            if (judgeNumber === 7) {
-                return 7; //回复至体力上限并补满手牌
+            if (judgeNumber === 13) {
+                return 2; //点数K：回复至体力上限并补满手牌
             }
-            if (judgeSuit === 'spade' && Math.abs(judgeNumber - 7) <= 1) {
-                return 2; //回复1点体力
+            if (judgeSuit === 'spade' && judgeNumber === 7) {
+                return 1; //黑桃7：回复1点体力
             }
-            return 1; //其他情况，失去1点体力或弃置一张牌
+            return 3; //其他：失去1点体力并弃置所有手牌
         },
         async effect(event, trigger, player, result) {
             const { card } = event;
-            const judgeNumber = result.judge;
-            if (judgeNumber === -1) {
+            const judgeResult = result.judge;
+            if (judgeResult === -1) {
                 await player.die();
                 return;
             }
-            if (judgeNumber === 7) {
+            if (judgeResult === 2) {
                 const recoverAmount = player.maxHp - player.hp;
                 if (recoverAmount > 0) {
                     await player.recover(recoverAmount);
@@ -48,19 +47,18 @@ const card = {
                     await player.draw(drawCount);
                 }
             }
-            if (judgeNumber === 2) {
+            else if (judgeResult === 1) {
                 if (player.hp < player.maxHp) {
                     await player.recover();
                 } else {
                     await player.draw();
                 }
             }
-            if (judgeNumber === 1) {
-                if (player.num('he') == 0) {
-                    await player.loseHp(1);
-                } else {
-                    const discardResult = await player.chooseCard('he', true, '请选择一张牌弃置').forResult();
-                    await player.discard(discardResult.cards);
+            else if (judgeResult === 3) {
+                await player.loseHp();
+                const cards = player.getCards('h');
+                if (cards.length) {
+                    await player.discard(cards);
                 }
             }
             await player.addJudgeNext(card);
@@ -84,7 +82,7 @@ const card = {
 
 const translate = {
     diy_nvwuduzuyao: '女巫的毒药',
-    diy_nvwuduzuyao_info: '出牌阶段,对自己使用。若判定牌点数与此牌点数相同，目标回复至最大体力值并将手牌补至体力上限；若判定牌花色与此牌相同且点数差≤2，目标回复1点体力，若体力已满则改为摸一张牌；若判定牌点数为A，目标立即阵亡然后移除此牌；其他情况，目标选择弃置一张牌或失去1点体力。将之移动到下家的判定区里。',
+    diy_nvwuduzuyao_info: '出牌阶段，对自己使用。若判定牌点数为A，你立即阵亡；若为K，你回复至体力上限并将手牌补至体力上限；若花色为黑桃7，你回复1点体力（体力已满则改为摸一张牌）；其他情况，你失去1点体力并弃置所有手牌。将之移动到下家的判定区里。',
 };
 
 const cardNames = [];

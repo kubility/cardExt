@@ -386,7 +386,7 @@ const skill = {
 		priority: -Infinity,
 		filter: function (event, player) {
 			if (!event.player.isAlive()) return false; //目标玩家死亡
-			if (player != _status.currentPhase) return false; //玩家不是当前回合玩家
+			if (player == _status.currentPhase) return false; //玩家是当前回合玩家（单刀赴会需回合外发动）
 			if (get.distance(player, event.player, 'attack') > 1) return false; //距离在攻击范围内
 			if (player.num('h', 'bxyr_dandaofuhui')) return true; //手牌有单刀赴会
 			const equip = player.get('e', '5');

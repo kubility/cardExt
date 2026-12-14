@@ -385,7 +385,8 @@ const skill = {
 				await player.gainPlayerCard('h', target, true);
 				player.popup('钩');
 			} else {
-				game.swapSeat(player.getPrevious(), target);
+				// 将目标移到你的上家位置（其余角色相对顺序不变），而非与目标的上家交换座位
+				game.swapSeat(target, player, false, true);
 			}
 		},
 		ai: {
@@ -585,17 +586,17 @@ const skill = {
 			const result = await player.chooseToDiscard('h', 1, true, '请弃置一张牌').forResult();
 			if (result.bool) {
 				// chooseTarget 默认 filterTarget=all 无距离限制；按「攻击范围3」补上距离过滤
-				const result2 = await player.chooseTarget('请选择一名角色', 1, function (target) {
-					return target != player && get.distance(player, target, 'attack') <= player.getAttackRange();
+				const result2 = await player.chooseTarget('请选择一名角色', 1, function (card, p, target) {
+					return target != p && get.distance(p, target, 'attack') <= p.getAttackRange();
 				}).forResult();
 				if (result2.bool && result2.targets.length > 0) {
 					const target = result2.targets[0];
-					await player.useCard({ name: 'sha', isCard: true }, target);
+					await player.useCard({ name: 'sha', isCard: true, addCount: false }, target);
 					const adjacent = [target.next, target.previous].filter(function (p) {
 						return p && p != target && p != player && p.isAlive();
 					});
 					for (const adj of adjacent) {
-						await player.useCard({ name: 'sha', isCard: true }, adj);
+						await player.useCard({ name: 'sha', isCard: true, addCount: false }, adj);
 					}
 				}
 			}

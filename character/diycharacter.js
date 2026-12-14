@@ -39,7 +39,8 @@ const skill = {
         },
         mod: {
             cardUsable(card, player, num) {
-                if (card.name == 'sha' && card.nature && ['metal', 'wood', 'water', 'flare', 'earth'].includes(card.nature)) {
+                // 五行使使用杀时必转属性，故其【杀】无使用次数限制（含当场转换的杀）
+                if (card.name == 'sha') {
                     return Infinity;
                 }
             },

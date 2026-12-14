@@ -21,6 +21,22 @@ const skill = {
             if (!trigger.player.isLinked()) {
                 await trigger.player.link();
             }
+            await trigger.player.addTempSkill('sha_imprison_skill_ban', { player: 'phaseAfter' });
+        },
+    },
+    // 锁杀：禁用目标的主动技能，持续到目标下个回合结束
+    sha_imprison_skill_ban: {
+        charlotte: true,
+        init(player, skill) {
+            player.addSkillBlocker(skill);
+        },
+        onremove(player, skill) {
+            player.removeSkillBlocker(skill);
+        },
+        skillBlocker(skill, player) {
+            const info = lib.skill[skill];
+            if (!info || info.charlotte || info.ruleSkill || info.mark) return false;
+            return Boolean(info.enable || info.viewAs || info.audience);
         },
     },
     sha_metal_skill: {
