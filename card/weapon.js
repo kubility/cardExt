@@ -1084,7 +1084,6 @@ const cardNames = [
 	'bxyr_kaitianfu',
 	'bxyr_zhongnu',
 	'bxyr_lietianfu',
-	'bxyr_feilongduofeng',
 ];
 const cardNature = {
 	bxyr_chuanyunjian: 'fire',

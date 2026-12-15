@@ -55,7 +55,7 @@ export async function precontent(config, pack) {
 		modules.push(loadModule('scene', '场景卡牌'));
 	}
 	if (config.diybasic) {
-		modules.push(loadModule('diybasic', 'DIY卡牌'));
+		modules.push(loadModule('diybasic', 'DIY基本'));
 	}
 	if (config.diycharacter) {
 		characterModules.push(loadCharacterModule('diycharacter', 'DIY角色'));

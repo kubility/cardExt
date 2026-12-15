@@ -1,5 +1,37 @@
 import { lib, game, ui, get, ai, _status } from "../lib/utils.js";
+// 这六个卡定义仅用于在卡包配置界面列出六种属性杀。
+// 真正的牌由下方 list 中的 sha+nature 变体加入牌堆，二者不冲突。
 const card = {
+    sha_imprison: {
+        fullskin: true,
+        type: 'basic',
+        image: 'ext:民间卡牌/image/card/diybasic/sha_imprison.png',
+    },
+    sha_metal: {
+        fullskin: true,
+        type: 'basic',
+        image: 'ext:民间卡牌/image/card/diybasic/sha_metal.png',
+    },
+    sha_wood: {
+        fullskin: true,
+        type: 'basic',
+        image: 'ext:民间卡牌/image/card/diybasic/sha_wood.png',
+    },
+    sha_water: {
+        fullskin: true,
+        type: 'basic',
+        image: 'ext:民间卡牌/image/card/diybasic/sha_water.png',
+    },
+    sha_flare: {
+        fullskin: true,
+        type: 'basic',
+        image: 'ext:民间卡牌/image/card/diybasic/sha_flare.png',
+    },
+    sha_earth: {
+        fullskin: true,
+        type: 'basic',
+        image: 'ext:民间卡牌/image/card/diybasic/sha_earth.png',
+    },
 };
 
 const skill = {
@@ -75,8 +107,7 @@ const skill = {
         ruleSkill: true,
         forced: true,
         filter(event, player) {
-            return player != event.player
-                && event.card
+            return event.card
                 && event.card.name == 'sha'
                 && game.hasNature(event.card, 'water');
         },
