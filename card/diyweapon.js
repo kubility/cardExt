@@ -91,7 +91,7 @@ const card = {
 		type: "equip",
 		subtype: "equip1",
 		distance: { attackFrom: -3 },
-		skills: ['diy_cha'],
+		skills: ['diy_cha', 'diy_cha_damage'],
 		ai: {
 			basic: {
 				equipValue: 6
@@ -143,7 +143,7 @@ const card = {
 		type: "equip",
 		subtype: "equip1",
 		distance: { attackFrom: -2 },
-		skills: ['diy_zhua'],
+		skills: ['diy_zhua', 'diy_zhua_damage'],
 		ai: {
 			basic: {
 				equipValue: 5
@@ -381,6 +381,7 @@ const skill = {
 		},
 		content: async function (event, trigger, player) {
 			const target = trigger.target;
+			if (!target || !target.isAlive()) return;
 			if (target.countCards('h') > 0) {
 				await player.gainPlayerCard('h', target, true);
 				player.popup('钩');
@@ -403,23 +404,42 @@ const skill = {
 			return true;
 		},
 		content: async function (event, trigger, player) {
-			// 每个目标各自选择：弃牌，或令此杀伤害+1
+			// 每个目标各自选择：弃牌，或令对此目标伤害+1
 			// chooseToDiscard 不能传 forced=true，否则目标无法取消，加伤分支永远走不到
 			const targets = trigger.targets && trigger.targets.length ? trigger.targets : (trigger.target ? [trigger.target] : []);
+			const hurt = [];
 			for (const t of targets) {
 				if (!t || !t.isAlive()) continue;
 				const result = await t.chooseToDiscard({
-					prompt: '选择弃置一张牌，或取消令此杀伤害+1',
+					prompt: '选择弃置一张牌，或取消令此杀对你伤害+1',
 					position: 'he',
 					forced: false
 				}).forResult();
 				if (result.bool) {
 					player.popup('叉');
 				} else {
-					// shaBegin 的 trigger 即 useCard 事件，改 baseDamage 在伤害结算时生效
-					trigger.baseDamage = (trigger.baseDamage || 1) + 1;
+					// 记录在 useCard 事件上，伤害结算时按目标单独加伤，避免 baseDamage 全局累加
+					hurt.push(t);
 				}
 			}
+			if (hurt.length) {
+				trigger.diy_cha_hurt = hurt;
+			}
+		},
+		ai: {
+			direct: true
+		}
+	},
+	diy_cha_damage: {
+		trigger: { source: 'damageBegin1' },
+		forced: true,
+		filter: function (event, player) {
+			const useCard = event.getParent('useCard');
+			return event.card && event.card.name == 'sha' && player.getEquip('diy_cha')
+				&& useCard && useCard.diy_cha_hurt && useCard.diy_cha_hurt.includes(event.player);
+		},
+		content: function (event, trigger, player) {
+			trigger.num++;
 		},
 		ai: {
 			direct: true
@@ -434,17 +454,18 @@ const skill = {
 		},
 		content: async function (event, trigger, player) {
 			const target = trigger.player;
+			if (!target || !target.isAlive()) return;
 			if (!target.isLinked()) {
 				await target.link(true);
 			}
-		if (target.storage.diy_bian_debuff) {
-			target.storage.diy_bian_debuff++;
-		} else {
-			target.storage.diy_bian_debuff = 1;
-		}
-		// 必须指定 player 角色；传字符串会被转成 {global:...}，任何人的摸牌阶段结束都会提前清掉
-		target.addTempSkill('diy_bian_debuff', { player: 'phaseDrawEnd' });
-		player.popup('鞭');
+			if (target.storage.diy_bian_debuff) {
+				target.storage.diy_bian_debuff++;
+			} else {
+				target.storage.diy_bian_debuff = 1;
+			}
+			// 必须指定 player 角色；传字符串会被转成 {global:...}，任何人的摸牌阶段结束都会提前清掉
+			target.addTempSkill('diy_bian_debuff', { player: 'phaseDrawEnd' });
+			player.popup('鞭');
 		},
 		ai: {
 			direct: true
@@ -478,9 +499,10 @@ const skill = {
 			player.storage.diy_jian2_shaCount = 0;
 		},
 		mod: {
-			cardUsable: function (card, player) {
+			cardUsable: function (card, player, num) {
 				if (card.name == 'sha' && player.getEquip('diy_jian2')) {
-					return 2;
+					// 基于当前上限叠加（默认杀1次→2次），不覆盖连弩等其他增杀技能
+					return (typeof num === 'number' ? num : 1) + 1;
 				}
 			}
 		},
@@ -561,16 +583,35 @@ const skill = {
 		},
 		content: async function (event, trigger, player) {
 			const targets = trigger.targets && trigger.targets.length ? trigger.targets : (trigger.target ? [trigger.target] : []);
+			const hurt = [];
 			for (const t of targets) {
 				if (!t || !t.isAlive()) continue;
 				if (t.countCards('he') > 0) {
 					await player.gainPlayerCard('he', t, true);
 					player.popup('抓');
 				} else {
-					// 无牌可抓则此杀伤害+1；shaBegin 改 baseDamage 有效
-					trigger.baseDamage = (trigger.baseDamage || 1) + 1;
+					// 无牌可抓则记下该目标，伤害结算时单独+1，避免 baseDamage 全局累加
+					hurt.push(t);
 				}
 			}
+			if (hurt.length) {
+				trigger.diy_zhua_hurt = hurt;
+			}
+		},
+		ai: {
+			direct: true
+		}
+	},
+	diy_zhua_damage: {
+		trigger: { source: 'damageBegin1' },
+		forced: true,
+		filter: function (event, player) {
+			const useCard = event.getParent('useCard');
+			return event.card && event.card.name == 'sha' && player.getEquip('diy_zhua')
+				&& useCard && useCard.diy_zhua_hurt && useCard.diy_zhua_hurt.includes(event.player);
+		},
+		content: function (event, trigger, player) {
+			trigger.num++;
 		},
 		ai: {
 			direct: true
@@ -591,12 +632,13 @@ const skill = {
 				}).forResult();
 				if (result2.bool && result2.targets.length > 0) {
 					const target = result2.targets[0];
-					await player.useCard({ name: 'sha', isCard: true, addCount: false }, target);
+					// addCount 必须作为独立布尔参数传入（或后续 .set），塞在牌对象里不会被解析
+					await player.useCard({ name: 'sha', isCard: true }, target, false);
 					const adjacent = [target.next, target.previous].filter(function (p) {
 						return p && p != target && p != player && p.isAlive();
 					});
 					for (const adj of adjacent) {
-						await player.useCard({ name: 'sha', isCard: true, addCount: false }, adj);
+						await player.useCard({ name: 'sha', isCard: true }, adj, false);
 					}
 				}
 			}
@@ -688,6 +730,7 @@ const skill = {
 		},
 		content: async function (event, trigger, player) {
 			const target = trigger.player;
+			if (!target || !target.isAlive() || target === player) return;
 			game.swapSeat(player, target);
 			player.popup('拐');
 		},
@@ -704,11 +747,12 @@ const skill = {
 		},
 		content: async function (event, trigger, player) {
 			const result = await player.chooseCard('h', true, '请选择一张手牌当杀使用').forResult();
-			if (result.bool) {
+			if (result.bool && result.cards.length) {
 				const card = result.cards[0];
-				// 给转化出的杀打标记，供伤害子技能识别来源
-				const virtualSha = { name: 'sha', cards: [card], isCard: true, diy_liuxingchui: true };
-				await player.chooseUseTarget(virtualSha, false, 'nodistance');
+				// 实体牌必须作为【数组】传入：单张牌会被识别成 next.card 覆盖虚拟杀
+				// 数组形式才会走 next.cards，由引擎挂到虚拟杀上并消耗手牌，同时保留 diy_liuxingchui 标记
+				const virtualSha = { name: 'sha', isCard: true, diy_liuxingchui: true };
+				await player.chooseUseTarget(virtualSha, [card], false, 'nodistance');
 			}
 		},
 		ai: {
@@ -781,28 +825,32 @@ const translate = {
 	diy_guai: '拐',
 	diy_liuxingchui_bg: '流星',
 	diy_liuxingchui: '流星锤',
-	diy_dao_info: '攻击范围：3<br>你可弃置一张牌，令你使用的杀不可被闪避。',
+	diy_dao_info: '攻击范围：3<br>当你使用杀时，须弃置一张手牌，令此杀不可被闪避。',
 	diy_qiang_info: '攻击范围：4<br>你使用杀不能指定距离为1的角色，且伤害+1。',
-	diy_jian_info: '攻击范围：3<br>你使用的【杀】被目标的【闪】响应后，可额外对目标再使用一张【杀】。',
+	diy_jian_info: '攻击范围：3<br>你使用的【杀】被目标的【闪】响应后，你立即对其再使用一张【杀】；此效果可连续触发，直到你无杀可用。',
 	diy_ji_info: '攻击范围：6<br>你使用杀时可额外指定一名目标；若仅指定一名目标，此杀不可被闪避。',
-	diy_fu_info: '攻击范围：3<br>你使用杀命中后，可弃置目标装备区一张牌；若目标没有装备区牌，则伤害+1。',
+	diy_fu_info: '攻击范围：3<br>你使用杀造成伤害后，弃置目标装备区一张牌；若造成伤害前目标没有装备区牌，则伤害+1。',
 	diy_fu_discard: '劈',
 	diy_fu_discard_info: '分裂出来的子技能：杀造成伤害后，令目标弃置其装备区的一张牌。',
 	diy_chui_nohujia: '锤·破',
 	diy_chui_nohujia_info: '分裂出来的子技能：弃牌强化的杀无视防具。',
 	diy_yue_info: '攻击范围：4<br>目标受到伤害后，需弃置一张手牌，否则视为对其使用了一张【乐不思蜀】。',
 	diy_gou_info: '攻击范围：3<br>你使用杀被闪避时，获得目标一张手牌；若目标没有手牌，则将其移至你的上家位置。',
-	diy_cha_info: '攻击范围：4<br>你使用杀时可主动令目标选择：弃置一张牌，或令此杀伤害+1。',
-	diy_bian_info: '攻击范围：3<br>你使用杀命中后，横置目标；令目标下回合摸牌阶段少摸一张牌。',
+	diy_cha_info: '攻击范围：4<br>你使用杀时，令每名目标选择：弃置一张牌，否则此杀对该目标伤害+1（各目标独立计算）。',
+	diy_cha_damage: '叉·伤',
+	diy_cha_damage_info: '分裂出来的子技能：对选择不弃牌的目标，此杀伤害+1。',
+	diy_bian_info: '攻击范围：3<br>你使用杀命中后，横置目标；每次命中令目标下回合摸牌阶段少摸一张牌（可叠加）。',
 	diy_jian2_info: '攻击范围：3<br>回合内可使用两张杀；第二个杀命中后摸两张牌；若两杀命中同一目标，令其翻面。',
-	diy_chui_info: '攻击范围：3<br>当你使用杀时，可弃置一张牌，令杀伤害+1且无视防具。',
-	diy_zhua_info: '攻击范围：3<br>你使用杀时，可获得目标一张牌；若目标没有牌，则伤害+1。',
+	diy_chui_info: '攻击范围：3<br>当你使用杀时，须弃置一张手牌，令此杀伤害+1且无视防具。',
+	diy_zhua_info: '攻击范围：3<br>你使用杀时，获得目标一张牌（手牌或装备区）；目标无牌则此杀对其伤害+1（各目标独立计算）。',
+	diy_zhua_damage: '抓·伤',
+	diy_zhua_damage_info: '分裂出来的子技能：对无牌可抓的目标，此杀伤害+1。',
 	diy_tang_info: '攻击范围：3<br>弃置一张牌，视为对目标和相邻角色各使用一张杀。',
-	diy_gun_info: '攻击范围：3<br>你可以对攻击范围内的所有角色各使用一张杀。',
-	diy_shuo_info: '攻击范围：4<br>你使用的杀造成伤害后，可以穿过目标，对其下家再造成1点伤害。',
+	diy_gun_info: '攻击范围：3<br>使用杀时，自动将攻击范围内的所有其他角色一并指定为此杀的目标（一张多目标杀）。',
+	diy_shuo_info: '攻击范围：4<br>你使用的杀造成伤害后，对其下家再造成1点伤害。',
 	diy_bang_info: '攻击范围：3<br>你可以将闪当杀使用。',
-	diy_guai_info: '攻击范围：3<br>你使用杀造成伤害后可以交换你与目标的位置。',
-	diy_liuxingchui_info: '攻击范围：4<br>你可将一张手牌当无距离限制的杀使用,如果造成伤害,则弃置流星锤。',
+	diy_guai_info: '攻击范围：3<br>你使用杀造成伤害后，交换你与目标的位置。',
+	diy_liuxingchui_info: '攻击范围：4<br>你可将一张手牌当无距离限制的杀使用；若造成伤害，则弃置流星锤。',
 	diy_bian_debuff: '鞭毒',
 	diy_bian_debuff_info: '摸牌阶段少摸#张牌',
 };
