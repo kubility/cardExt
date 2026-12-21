@@ -23,24 +23,43 @@ const character = {
 
 const skill = {
     shen_wuxing: {
-        // 描述是「当你使用杀时转换属性」：应在 shaBegin 改这张杀的 nature，
-        // 而不是主动技「弃掉杀再造一张属性杀」（那是换牌，不是使用时转换）。
-        trigger: { player: 'shaBegin' },
+        // 按描述：出牌阶段主动发动，将手中一张普通【杀】转为金/木/水/火/土之一，并可改花色。
+        enable: 'phaseUse',
+        direct: true,
+        usable: 99,
         filter: function (event, player) {
-            return event.card && event.card.name == 'sha';
+            return player.getCards('h').some(card => card.name == 'sha' && !game.hasNature(card));
         },
         async content(event, trigger, player) {
-            const { control } = await player.chooseControl('金', '木', '水', '火', '土')
-                .set('prompt', '五行转化：选择一种属性').forResult();
-            if (!control) return;
+            const result = await player.chooseCard(
+                'h',
+                card => card.name == 'sha' && !game.hasNature(card),
+                '五行转化：选择一张手中的普通【杀】'
+            ).forResult();
+            if (!result || !result.bool || !result.cards || !result.cards.length) return;
+            const card = result.cards[0];
             const natureMap = { '金': 'metal', '木': 'wood', '水': 'water', '火': 'flare', '土': 'earth' };
-            // 官方范例（card/extra.js:1352）即在使用时改 event.card.nature
-            trigger.card.nature = natureMap[control];
+            const { control } = await player.chooseControl('金', '木', '水', '火', '土', 'cancel2')
+                .set('prompt', '五行转化：选择一种属性（可取消，保持原样）').forResult();
+            if (!control || control == 'cancel2') return;
+            card.nature = natureMap[control];
+            // 花色转换：四种花色任选一种，选「取消」则保持原花色
+            const suitResult = await player.chooseControl(lib.suit, 'cancel2')
+                .set('prompt', '五行转化：选择要转换的花色（可取消，保持原花色）')
+                .set('ai', () => lib.suit.randomGet()).forResult();
+            if (suitResult && suitResult.control && suitResult.control != 'cancel2') {
+                card.suit = suitResult.control;
+                card.color = get.color({ suit: suitResult.control }); // get.color 优先读 card.color，须同步改
+            }
+            // 重跑卡牌 $init，让卡面角标/花色/属性图同步刷新（官方 addCardtag 同款机制）
+            game.broadcastAll(function (c) {
+                c.$init([c.suit, c.number, c.name, c.nature]);
+            }, card);
         },
         mod: {
             cardUsable(card, player, num) {
-                // 五行使使用杀时必转属性，故其【杀】无使用次数限制（含当场转换的杀）
-                if (card.name == 'sha') {
+                // 锁定技"属性【杀】无次数限制"：只有带属性的杀无限次，无属性普通杀仍按正常次数限制
+                if (card.name == 'sha' && game.hasNature(card)) {
                     return Infinity;
                 }
             },
@@ -115,7 +134,7 @@ const translate = {
     shen_wuxingshi: '五行使',
     shen_wuxingshi_prefix: '五行',
     shen_wuxing: '五行',
-    shen_wuxing_info: '出牌阶段，当你使用【杀】时，你可以选择将此【杀】的属性转换为金、木、水、火、土中的任意一种。锁定技，属性【杀】无使用次数限制。',
+    shen_wuxing_info: '出牌阶段，你可以将手中一张普通【杀】的属性转换为金、木、水、火、土中的任意一种，并可转换其花色。锁定技，属性【杀】无使用次数限制。',
     diy_wuqi_master: '武器大师',
     diy_use_wuqi: '化器',
     diy_use_wuqi_info: '出牌阶段限一次，你可以选择一把武器并装备。',

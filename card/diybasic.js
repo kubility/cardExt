@@ -1,38 +1,7 @@
 import { lib, game, ui, get, ai, _status } from "../lib/utils.js";
-// 这六个卡定义仅用于在卡包配置界面列出六种属性杀。
-// 真正的牌由下方 list 中的 sha+nature 变体加入牌堆，二者不冲突。
-const card = {
-    sha_imprison: {
-        fullskin: true,
-        type: 'basic',
-        image: 'ext:民间卡牌/image/card/diybasic/sha_imprison.png',
-    },
-    sha_metal: {
-        fullskin: true,
-        type: 'basic',
-        image: 'ext:民间卡牌/image/card/diybasic/sha_metal.png',
-    },
-    sha_wood: {
-        fullskin: true,
-        type: 'basic',
-        image: 'ext:民间卡牌/image/card/diybasic/sha_wood.png',
-    },
-    sha_water: {
-        fullskin: true,
-        type: 'basic',
-        image: 'ext:民间卡牌/image/card/diybasic/sha_water.png',
-    },
-    sha_flare: {
-        fullskin: true,
-        type: 'basic',
-        image: 'ext:民间卡牌/image/card/diybasic/sha_flare.png',
-    },
-    sha_earth: {
-        fullskin: true,
-        type: 'basic',
-        image: 'ext:民间卡牌/image/card/diybasic/sha_earth.png',
-    },
-};
+// 六种属性杀全部由下方 list 的 sha+nature 加入牌堆，牌名统一为 sha（继承杀）。
+// 卡面图片通过 lib.natureBg.set 按属性注册（见 content.js），不在这里定义独立卡名。
+const card = {};
 
 const skill = {
     sha_imprison_skill: {
@@ -102,7 +71,7 @@ const skill = {
     },
 
     sha_water_skill: {
-        trigger: { source: "shaUnhirt" },
+        trigger: { player: "shaUnhirt" },
         equipSkill: false,
         ruleSkill: true,
         forced: true,
@@ -227,21 +196,15 @@ const translate = {
     water: '水',
     flare: '火',
     earth: '土',
-    sha_imprison: '锁杀',
     sha_imprison_skill: '锁杀',
-    sha_imprison_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害且翻面并横置。',
     sha_imprison_skill_info: '当你使用锁属性的【杀】对目标造成伤害后，禁止目标回合内使用主动技能。',
     sha_imprison_skill_ban: '锁',
-    sha_metal: '金杀',
-    sha_metal_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。若目标装备区有牌，伤害+1。',
-    sha_wood: '木杀',
-    sha_wood_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。当你使用此【杀】造成伤害后，你摸一张牌。',
-    sha_water: '水杀',
-    sha_water_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。此【杀】被【闪】抵消后，你可以摸一张牌。',
-    sha_flare: '火杀',
-    sha_flare_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。若目标手牌数不大于你，伤害+1。',
-    sha_earth: '土杀',
-    sha_earth_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。当你使用此【杀】造成伤害后，你回复1点体力。',
+    sha_nature_imprison_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害且翻面并横置。',
+    sha_nature_metal_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。若目标装备区有牌，伤害+1。',
+    sha_nature_wood_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。当你使用此【杀】造成伤害后，你摸一张牌。',
+    sha_nature_water_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。此【杀】被【闪】抵消后，你摸一张牌。',
+    sha_nature_flare_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。若目标手牌数不大于你，伤害+1。',
+    sha_nature_earth_info: '出牌阶段，对你攻击范围内一名角色使用。目标需打出【闪】响应，否则受到伤害。当你使用此【杀】造成伤害后，你回复1点体力。',
     sha_metal_skill: '金杀',
     sha_metal_skill_info: '当你使用金属性的【杀】时，若目标装备区有牌，伤害+1。',
     sha_wood_skill: '木杀',

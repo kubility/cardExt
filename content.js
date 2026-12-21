@@ -30,6 +30,14 @@ export async function content(config, pack) {
         lib.linked.push('earth');
         lib.linked.push('imprison');
 
+        // 按属性给杀换卡面图：引擎在 bg=='sha' && nature 时从 natureBg 取图（card.js:408-419）
+        lib.natureBg.set('metal', 'extension/民间卡牌/image/card/diybasic/sha_metal.png');
+        lib.natureBg.set('wood', 'extension/民间卡牌/image/card/diybasic/sha_wood.png');
+        lib.natureBg.set('water', 'extension/民间卡牌/image/card/diybasic/sha_water.png');
+        lib.natureBg.set('flare', 'extension/民间卡牌/image/card/diybasic/sha_flare.png');
+        lib.natureBg.set('earth', 'extension/民间卡牌/image/card/diybasic/sha_earth.png');
+        lib.natureBg.set('imprison', 'extension/民间卡牌/image/card/diybasic/sha_imprison.png');
+
         game.addGlobalSkill("sha_metal_skill");
         game.addGlobalSkill("sha_wood_skill");
         game.addGlobalSkill("sha_water_skill");
