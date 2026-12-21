@@ -238,6 +238,9 @@ for (const nature of natureList) {
     }
 }
 
+// 供 content.js 在当前会话直接补牌堆用（同步挂载，不改变 content 的执行时序）
+lib.diyNatureCardList = list;
+
 game.import("card", function () {
     return {
         name: "diybasic",
