@@ -434,12 +434,14 @@ const skill = {
 	},
 	bxyr_mingguangkai: {
 		trigger: {
-			player: "phaseBegin",
+			player: "phaseDrawBegin",
+		},
+		filter: function (event, player) {
+			return player.hp < player.maxHp;
 		},
 		content: async function (event, trigger, player) {
 			const result = await player.judge(function (card) {
-				if (get.suit(card) == 'heart' && player.hp < player.maxHp) return 1;
-				return 0;
+				return get.suit(card) == 'heart' ? 1 : 0;
 			});
 			if (result.bool) {
 				await player.recover();
@@ -664,6 +666,9 @@ const skill = {
 		filter: function (event, player) {
 			return player.isZhu && player.num('h', { name: 'bxyr_xuanwuhubi' });
 		},
+		filterCard: function (card) {
+			return card.name == 'bxyr_xuanwuhubi';
+		},
 		content: async function (event, trigger, player) {
 			const result = await player.chooseToRespond({ name: 'bxyr_xuanwuhubi' }, '玄武护臂：是否打出一张玄武护臂' + '令' + get.translation(player) + '回复一点体力。').set('ai', function (card) {
 				return ai.get.recoverEffect(player);
@@ -686,7 +691,7 @@ const skill = {
 			player: "damageEnd",
 		},
 		filter: function (event, player) {
-			return (event.source != undefined);
+			return event.source && event.source != player && event.source.isAlive() && event.source.countCards('e', { subtype: 'equip1' }) > 0;
 		},
 		check: function (event, player) {
 			return (ai.get.attitude(player, event.source) <= 0);
@@ -762,23 +767,37 @@ const skill = {
 		},
 	},
 	bxyr_toukui: {
-		trigger: { player: 'chooseToRespondBegin' },
+		equipSkill: true,
+		enable: ['chooseToUse', 'chooseToRespond'],
 		filter: function (event, player) {
-			if (event.name != 'sha') return false;
-			return true;
+			if (event.type == 'respondShan') return true;
+			const parent = event.getParent();
+			if (!parent || !parent.card || Array.isArray(parent.card)) return true;
+			return parent.card.name == 'sha' || get.tag(parent.card, 'respondSha');
 		},
-		forced: true,
-		content: async function (event, trigger, player) {
-			event.filterCard = function (card, player) {
-				return true;
-			};
+		filterCard: true,
+		viewAs: { name: 'shan' },
+		viewAsFilter: function (player) {
+			return player.countCards('hs') > 0;
+		},
+		position: 'hs',
+		prompt: '将所有手牌当【闪】使用或打出',
+		check: function (card) {
+			return 6 - get.value(card);
 		},
 		ai: {
+			respondShan: true,
+			skillTagFilter: function (player) {
+				return player.countCards('hs') > 0;
+			},
 			effect: {
 				target: function (card, player, target, current) {
 					if (get.tag(card, 'respondSha')) return 1.5;
 				}
-			}
+			},
+			order: 4,
+			useful: -0.5,
+			value: -0.5
 		}
 	},
 	bxyr_guan: {
@@ -786,7 +805,7 @@ const skill = {
 		filter: function (event, player) {
 			// 检查是否有距离为一的其他目标
 			const otherTargets = game.filterPlayer(function (target) {
-				return target != player && get.distance(player, target) == 1;
+				return target != player && target.isAlive() && get.distance(player, target) == 1;
 			});
 			return otherTargets.length > 0 && player.num('h') > 0;
 		},
@@ -796,11 +815,11 @@ const skill = {
 		},
 		content: async function (event, trigger, player) {
 			// 弃一张手牌
-			const discardResult = await player.chooseToDiscard('是否弃置一张手牌转移目标？','h',true).forResult();
+			const discardResult = await player.chooseToDiscard('是否弃置一张手牌转移目标？', 'h').forResult();
 			if (discardResult.bool) {
 				// 获取距离为一的其他目标
 				const otherTargets = game.filterPlayer(function (target) {
-					return target != player && get.distance(player, target) == 1;
+					return target != player && target.isAlive() && get.distance(player, target) == 1;
 				});
 
 				if (otherTargets.length > 0) {
@@ -810,8 +829,13 @@ const skill = {
 					}).forResult();
 
 					if (targetResult.bool && targetResult.targets.length > 0) {
-						// 转移目标
-						event.targets = [targetResult.targets[0]];
+						// 转移目标（trigger 才是杀的 useCardTo 事件）
+						const newTarget = targetResult.targets[0];
+						if (trigger.targets) {
+							trigger.targets.remove(player);
+							if (!trigger.targets.includes(newTarget)) trigger.targets.push(newTarget);
+						}
+						trigger.target = newTarget;
 					}
 				}
 			}

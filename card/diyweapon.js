@@ -341,7 +341,7 @@ const skill = {
 				&& event.player && event.player.countCards('e') > 0;
 		},
 		content: async function (event, trigger, player) {
-			await trigger.player.chooseToDiscard('e', true, '请弃置一张装备区牌').forResult();
+			await trigger.player.chooseToDiscard('请弃置一张装备区牌', true, 'e').forResult();
 			player.popup('劈');
 		},
 		ai: {
@@ -667,19 +667,14 @@ const skill = {
 		filter: function (event, player) {
 			return event.card && event.card.name == 'sha' && player.getEquip('diy_gun');
 		},
-		content: function (event, trigger, player) {
-			var targets = game.filterPlayer(function (p) {
-				return p != player && p.isAlive() && get.distance(player, p, 'attack') <= player.getAttackRange();
-			});
-			for (const t of targets) {
-				if (!trigger.targets.includes(t)) trigger.targets.push(t);
-			}
-		},
-		mod: {
-			selectTarget: function (card, player, range) {
-				if (card.name == 'sha' && player.getEquip('diy_gun')) {
-					range[1] = -1;
-				}
+		content: async function (event, trigger, player) {
+			if (!trigger.targets) trigger.targets = [];
+			for (const p of game.filterPlayer()) {
+				if (p == player || !p.isAlive()) continue;
+				if (trigger.targets.includes(p)) continue;
+				if (get.distance(player, p, 'attack') > player.getAttackRange()) continue;
+				if (!lib.filter.filterTarget(trigger.card, player, p)) continue;
+				trigger.targets.push(p);
 			}
 		},
 		ai: {

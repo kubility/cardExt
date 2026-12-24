@@ -729,7 +729,7 @@ const skill = {
 				return get.suit(card) == 'diamond' ? 1 : 0;
 			});
 			if (result.bool && result.suit == 'diamond') {
-				await event.target.damage(1, 'thunder');
+				await trigger.target.damage(1, 'thunder');
 			}
 		},
 	},
@@ -801,10 +801,10 @@ const skill = {
 		}
 	},
 	bxyr_tiegushan2: {
-		trigger: { player: 'chooseToRespondBegin' },
+		trigger: { player: ['chooseToRespondBegin', 'chooseToUseBegin'] },
 		filter: function (event, player) {
 			if (event.responded) return false;
-			if (!event.filterCard({ name: 'sha' })) return false;
+			if (!event.filterCard || !event.filterCard({ name: 'sha' }, player, event)) return false;
 			return true;
 		},
 		audio: true,
@@ -812,14 +812,14 @@ const skill = {
 			if (ai.get.damageEffect(player, event.player, player) >= 0) return false;
 			return true;
 		},
-		content: function () {
-			"step 0"
-			player.judge('bxyr_tiegushan', function (card) { return (get.color(card) == 'black') ? 1.5 : -0.5 });
-			"step 1"
+		content: async function (event, trigger, player) {
+			const result = await player.judge('bxyr_tiegushan', function (card) {
+				return (get.color(card) == 'black') ? 1.5 : -0.5;
+			}).forResult();
 			if (result.judge > 0) {
 				trigger.untrigger();
-				trigger.responded = true;
-				trigger.result = { bool: true, card: { name: 'sha' } }
+				trigger.set('responded', true);
+				trigger.result = { bool: true, card: { name: 'sha', isCard: true } };
 			}
 		},
 		ai: {
